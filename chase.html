@@ -1,0 +1,48 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Vault chase board</title>
+<!-- OBS: add a Browser Source with this page's link. Background is transparent.
+     Options in the link: ?layout=wall (big grid for the back-wall TV, default) | side (one column for the edge of the stream) | bar (one row along the bottom)
+     &size=1.2 (bigger/smaller)  &hide_hits=1 (drop cards once hit) -->
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;font-family:-apple-system,"Segoe UI",Inter,Arial,sans-serif;color:#fff}
+#b{position:fixed;inset:24px;display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;align-items:baseline;gap:14px;padding:12px 20px;border-radius:16px;background:linear-gradient(160deg,#121521ee,#07080cee);border:1.5px solid #f0c35a66}
+.ttl{font-size:30px;font-weight:900;letter-spacing:.02em}.nt{font-size:17px;color:#b8bccb}.left{margin-left:auto;font-size:22px;font-weight:800;color:#f0c35a}
+.g{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));align-content:start}
+.side .g{grid-template-columns:1fr;max-width:300px}.side #b{right:auto;width:320px}
+.bar #b{top:auto;flex-direction:row;align-items:stretch}.bar .g{display:flex;gap:10px;overflow:hidden}.bar .c{width:120px}.bar .hd{flex-direction:column;justify-content:center;min-width:180px}
+.c{position:relative;border-radius:14px;overflow:hidden;background:#0d0f17ee;border:1.5px solid #ffffff22;transition:.4s}
+.c img{display:block;width:100%;aspect-ratio:5/7;object-fit:cover;background:#1a1d29}
+.c .ph{width:100%;aspect-ratio:5/7;display:grid;place-items:center;font-size:44px;background:#1a1d29}
+.c .t{font-size:15px;font-weight:800;padding:8px 10px 0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c .s{font-size:12px;color:#9aa0b4;padding:2px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c.hit{border-color:#e5484d}.c.hit img,.c.hit .ph{filter:grayscale(1) brightness(.45)}
+.stamp{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-14deg);font-size:38px;font-weight:900;color:#fff;background:#e5484d;
+  padding:4px 16px;border-radius:10px;border:3px solid #fff;box-shadow:0 6px 20px #0009;letter-spacing:.06em}
+.by{position:absolute;left:0;right:0;top:56%;text-align:center;font-size:14px;font-weight:800;text-shadow:0 2px 6px #000}
+.c.new{animation:pop 1.6s ease}
+@keyframes pop{0%{transform:scale(1)}15%{transform:scale(1.18);box-shadow:0 0 60px #e5484d}40%{transform:scale(1.05)}100%{transform:scale(1)}}
+#flash{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:.3s}
+#flash.on{opacity:1}#flash div{font-size:120px;font-weight:900;color:#fff;background:#e5484dee;padding:10px 60px;border-radius:28px;transform:rotate(-8deg);border:6px solid #fff}
+</style></head><body>
+<div id="b"><div class="hd"><span class="ttl"></span><span class="nt"></span><span class="left"></span></div><div class="g"></div></div>
+<div id="flash"><div>HIT!</div></div>
+<script>
+const q=new URLSearchParams(location.search);document.body.className=q.get("layout")||"wall";
+const fit=()=>{document.body.style.zoom=Math.max(1,innerHeight/1080)*(Number(q.get("size"))||1)};fit();addEventListener("resize",fit);
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const noMoney=(s)=>String(s??"").replace(/[~\u2248]?\s*\$\s?\d[\d,.]*\s*k?\+?/gi," ").replace(/\s{2,}/g," ").trim();   // buyers never see prices with the wheel
+const hideHits=q.get("hide_hits")==="1";
+function draw(d){
+  const items=(d.items||[]).filter((x)=>!(hideHits&&x.hit));const left=(d.items||[]).filter((x)=>!x.hit).length;
+  document.querySelector(".ttl").textContent=noMoney(d.title)||"Chase board";document.querySelector(".nt").textContent=/\$\s?\d|\b(floor|ceiling|average|avg|minimum|min value|guaranteed?|worth|value)\b/i.test(d.note||"")?"":d.note||"";
+  document.querySelector(".left").textContent=(d.items||[]).length?`${left} of ${d.items.length} left`:"";
+  document.querySelector(".g").innerHTML=items.map((x)=>`<div class="c ${x.hit?"hit":""} ${x.id===d.just_hit?"new":""}">
+    ${x.img?`<img src="${esc(x.img)}" alt="">`:`<div class="ph">🃏</div>`}
+    ${x.hit?`<div class="stamp">HIT</div>${x.hit_by?`<div class="by">${esc(x.hit_by)}</div>`:""}`:""}
+    <div class="t">${esc(noMoney(x.title))}</div><div class="s">${esc(noMoney(x.sub))}</div><div style="height:8px"></div></div>`).join("");
+  if(d.just_hit){const f=document.getElementById("flash");f.classList.add("on");setTimeout(()=>f.classList.remove("on"),1800)}
+}
+if(q.get("k"))import("./config.js").then(()=>Promise.all([import("https://esm.sh/@supabase/supabase-js@2"),import("./stage.js")])).then(([s,g])=>g.watchBoard(s.createClient(VI_CONFIG.SUPABASE_URL,VI_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:false,storageKey:"vd-overlay"}}),q.get("k"),"board",draw));   // website: works from any computer
+else{const es=new EventSource("/api/live/chase");es.onmessage=(e)=>draw(JSON.parse(e.data)||{})}
+</script></body></html>

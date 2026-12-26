@@ -1,0 +1,9 @@
+{
+  "name": "Vault Decks",
+  "short_name": "Vault Decks",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#07080c",
+  "theme_color": "#07080c",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Vault chase ticker</title>
+<!-- OBS Browser Source (transparent). Scrolls the chase cards of the pack being opened across the top of the stream.
+     Options: ?pos=top (default) | bottom   &speed=1 (higher = faster)   &size=1 -->
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;font-family:-apple-system,"Segoe UI",Inter,Arial,sans-serif;color:#fff}
+#bar{position:fixed;left:0;right:0;height:64px;display:flex;align-items:center;background:linear-gradient(90deg,#07080cf2,#121521f2 30%,#121521f2 70%,#07080cf2);
+  border-bottom:2px solid #f0c35a88;box-shadow:0 6px 24px #0008;transform:translateY(-110%);transition:transform .5s ease}
+body.bottom #bar{bottom:0;border-bottom:0;border-top:2px solid #f0c35a88;transform:translateY(110%)}
+body:not(.bottom) #bar{top:0}
+#bar.on{transform:none!important}
+.tag{flex:none;height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 18px;background:#f0c35a;color:#07080c;font-weight:900;font-size:15px;letter-spacing:.06em;z-index:2}
+.tag small{font-size:11px;font-weight:800;opacity:.75;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrap{flex:1;overflow:hidden;height:100%;display:flex;align-items:center;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.run{display:flex;white-space:nowrap;will-change:transform}
+.it{display:inline-flex;align-items:baseline;gap:10px;padding:0 28px;font-size:22px;font-weight:800;border-right:1px solid #ffffff22}
+.it .p{color:#34d27f;font-weight:900}.it .g{font-size:14px;color:#b8bccb;font-weight:700}
+</style></head><body>
+<div id="bar"><div class="tag">CHASE CARDS<small id="set"></small></div><div class="wrap"><div class="run" id="run"></div></div></div>
+<script>
+const q=new URLSearchParams(location.search);if(q.get("pos")==="bottom")document.body.classList.add("bottom");
+const fit=()=>{document.body.style.zoom=Math.max(1,innerHeight/1080)*(Number(q.get("size"))||1)};fit();addEventListener("resize",fit);
+const speed=Number(q.get("speed"))||1;
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money=(n)=>n==null?"":"$"+Number(n).toLocaleString(undefined,{maximumFractionDigits:n<100?2:0});
+let anim;
+function draw(d){
+  const bar=document.getElementById("bar");
+  if(!d||!d.on||!(d.cards||[]).length){bar.classList.remove("on");return}
+  document.getElementById("set").textContent=d.set||"";
+  const one=d.cards.map((c)=>`<span class="it">${esc(c.name)} <span class="p">${money(c.loose)}</span>${c.psa10?`<span class="g">PSA 10 ${money(c.psa10)}</span>`:""}</span>`).join("");
+  const run=document.getElementById("run");run.innerHTML=one+one;   // two copies so the loop is seamless
+  bar.classList.add("on");
+  requestAnimationFrame(()=>{const w=run.scrollWidth/2;anim?.cancel();anim=run.animate([{transform:"translateX(0)"},{transform:`translateX(-${w}px)`}],{duration:(w/90)*1000/speed,iterations:Infinity})});
+}
+const es=new EventSource("/api/live/ticker");es.onmessage=(e)=>draw(JSON.parse(e.data));
+</script></body></html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Vault Live overlay</title>
+<!-- OBS: add a Browser Source with this page's link, 1920x1080. Background is transparent.
+     Options in the link: ?pos=br (bottom-right, default) | bl | tr | tl   &hide=20 (seconds before it fades; 0 = stay) -->
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;font-family:-apple-system,"Segoe UI",Inter,Arial,sans-serif}
+#c{position:fixed;width:460px;padding:18px 22px;border-radius:20px;background:linear-gradient(160deg,#121521f2,#07080cf2);border:1.5px solid #f0c35a66;color:#fff;
+  box-shadow:0 12px 40px #0009;opacity:0;transform:translateY(16px);transition:.35s ease}
+#c.on{opacity:1;transform:none}
+.br{right:40px;bottom:40px}.bl{left:40px;bottom:40px}.tr{right:40px;top:40px}.tl{left:40px;top:40px}
+.k{font-size:13px;letter-spacing:.14em;color:#f0c35a;font-weight:700;text-transform:uppercase}
+.t{font-size:28px;font-weight:800;line-height:1.15;margin:6px 0 2px}
+.s{font-size:16px;color:#b8bccb}
+.row{display:flex;align-items:baseline;gap:16px;margin-top:12px}
+.g{font-size:22px;font-weight:800;color:#f0c35a}.p{margin-left:auto;font-size:30px;font-weight:800;color:#34d27f}
+.pop{font-size:14px;color:#9aa;margin-top:6px}
+.lad{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.lad span{flex:1;min-width:70px;text-align:center;padding:6px 4px;border-radius:10px;background:#ffffff10;font-size:13px;color:#b8bccb}
+.lad b{display:block;font-size:19px;color:#fff}.lad .hi{background:#34d27f22;border:1px solid #34d27f66}.lad .hi b{color:#34d27f}.lad .now{border:1px solid #f0c35a88}
+</style></head><body>
+<div id="c"><div class="k"></div><div class="t"></div><div class="s"></div>
+<div class="row"><span class="g"></span><span class="cert s"></span><span class="p"></span></div><div class="pop"></div><div class="lad"></div></div>
+<script>
+const q=new URLSearchParams(location.search),c=document.getElementById("c"),hide=Number(q.get("hide")??20);
+c.className=q.get("pos")||"br";let t;
+const fit=()=>{document.body.style.zoom=Math.max(1,innerHeight/1080)*(Number(q.get("size"))||1.15)};fit();addEventListener("resize",fit);   // same look at 1080p, 1440p, 4K; ?size=1.4 for bigger
+const $=(s)=>c.querySelector(s),money=(n)=>n==null?"":"$"+Number(n).toLocaleString(undefined,{maximumFractionDigits:n<100?2:0});
+function show(d){
+  if(!d||!d.title){c.classList.remove("on");return}
+  $(".k").textContent=d.verified?"Vault Decks · cert verified":"Vault Decks · slab check";
+  $(".t").textContent=d.title;$(".s").textContent=[d.set,d.number&&"#"+d.number,d.variant].filter(Boolean).join(" · ");
+  $(".g").textContent=[d.grader,d.grade].filter(Boolean).join(" ");$(".cert").textContent=d.cert?"cert "+d.cert:"";
+  $(".p").textContent=money(d.price);$(".pop").textContent=d.pop?`Pop ${d.pop.total??"?"}${d.pop.higher!=null?` · ${d.pop.higher} graded higher`:""}`:"";
+  // Price at every grade: raw vs PSA 8 / 9 / 10 (the "what if it's graded" line)
+  const L=d.ladder||[];const top=L.reduce((m,x)=>Math.max(m,x.price||0),0);
+  c.querySelector(".lad").innerHTML=L.map((x)=>`<span class="${x.price===top&&L.length>1?"hi":""} ${x.now?"now":""}">${x.label}<b>${money(x.price)}</b></span>`).join("");
+  if(!d.grader&&L.length)$(".k").textContent="Vault Decks · raw card";
+  c.classList.add("on");clearTimeout(t);if(hide>0)t=setTimeout(()=>c.classList.remove("on"),hide*1000);
+}
+// never shows the stolen flag on stream: that goes only to the seller's phone
+if(q.get("k"))import("./config.js").then(()=>Promise.all([import("https://esm.sh/@supabase/supabase-js@2"),import("./stage.js")])).then(([s,g])=>g.watchStage(s.createClient(VI_CONFIG.SUPABASE_URL,VI_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:false,storageKey:"vd-overlay"}}),q.get("k"),show));   // website: works from any computer
+else{const es=new EventSource("/api/live/stream");es.onmessage=(e)=>{const d=JSON.parse(e.data);if(d)delete d.stolen;show(d)}}
+</script></body></html>

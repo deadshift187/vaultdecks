@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Vault recent pulls</title>
+<!-- OBS Browser Source (full canvas, transparent). A column on the right with EVERY recent wheel pull, good or not.
+     Options: ?side=right (default) | left   &n=8 (how many)   &size=1 -->
+<style>
+html,body{margin:0;background:transparent;overflow:hidden;font-family:-apple-system,"Segoe UI",Inter,Arial,sans-serif;color:#fff}
+#col{position:fixed;top:90px;right:24px;width:300px;display:flex;flex-direction:column;gap:8px}
+body.left #col{right:auto;left:24px}
+h1{margin:0 0 2px;font-size:14px;letter-spacing:.14em;color:#ffffffb0;font-weight:900}
+.p{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#0b0d14e0;border:1px solid #ffffff1c;animation:in .45s ease}
+.p .s{flex:none;width:44px;text-align:center;font-weight:900;font-size:13px;color:#ffffffa0}.p .s b{display:block;font-size:20px;color:#fff}
+.p .t{flex:1;min-width:0}.p .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p .t span{font-size:12px;color:#ffffff90}
+.p.hit{background:linear-gradient(90deg,#3a2a05f0,#0b0d14e0);border-color:#f0c35a}
+@keyframes in{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+</style></head><body>
+<div id="col"></div>
+<script>
+const q=new URLSearchParams(location.search);if(q.get("side")==="left")document.body.classList.add("left");
+const N=Number(q.get("n"))||8;
+const fit=()=>{document.body.style.zoom=Math.max(1,innerHeight/1080)*(Number(q.get("size"))||1)};fit();addEventListener("resize",fit);
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const noMoney=(s)=>String(s??"").replace(/[~\u2248]?\s*\$\s?\d[\d,.]*\s*k?\+?/gi," ").replace(/\s{2,}/g," ").trim();   // buyers never see prices with the wheel
+function draw(list){
+  const rows=(list||[]).slice(-N).reverse();
+  document.getElementById("col").innerHTML=rows.length?`<h1>RECENT PULLS</h1>`+rows.map((p)=>`<div class="p ${p.hit?"hit":""}">
+    <div class="s">SPOT<b>${esc(p.spot??"–")}</b></div><div class="t"><b>${p.hit?"🔥 ":""}${esc(noMoney(p.card)||"Base pull")}</b><span>${esc(p.by||"")}</span></div></div>`).join(""):"";
+}
+if(q.get("k"))import("./config.js").then(()=>Promise.all([import("https://esm.sh/@supabase/supabase-js@2"),import("./stage.js")])).then(([s,g])=>g.watchBoard(s.createClient(VI_CONFIG.SUPABASE_URL,VI_CONFIG.SUPABASE_ANON_KEY,{auth:{persistSession:false,storageKey:"vd-overlay"}}),q.get("k"),"pulls",(d)=>draw(d.list)));   // website: works from any computer
+else new EventSource("/api/live/pulls").onmessage=(e)=>draw(JSON.parse(e.data));
+</script></body></html>
