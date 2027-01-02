@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vault Decks">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+<title>Vault Decks</title>
+<script>
+// The look, before anything draws. Gallery unless you picked another one in Settings.
+window.vdLook = () => { const c = { gallery: "#ffffff", dark: "#111214", bold: "#ffcf24" }, k = localStorage.getItem("vi_look"), t = c[k] ? k : "gallery"; document.documentElement.dataset.theme = t; document.querySelector('meta[name="theme-color"]').content = c[t]; };
+window.vdLook();
+</script>
+</head>
+<body>
+<div id="gate" class="gate hide"></div>
+
+<div id="app" class="hide">
+  <div class="top">
+    <div class="logo"><img src="vd-logo.png" alt="Vault Decks"></div>
+    <label class="storepill hide" id="storePill"><span data-ic="store" style="width:15px;height:15px;display:inline-flex"></span><select id="store" aria-label="Store"></select></label>
+    <button class="mebtn" id="meBtn" aria-label="Me and settings"><span data-ic="user"></span></button>
+  </div>
+
+  <main>
+    <!-- ======================= SNAP ======================= -->
+    <section class="screen" id="s-snap">
+      <h2>Snap it in</h2>
+      <p class="lead" id="snapLead" hidden></p>
+      <div class="seg" id="modeSeg">
+        <button data-mode="package" class="on"><span data-ic="box"></span>Package</button>
+        <button data-mode="item"><span data-ic="tag"></span>Item</button>
+        <button data-mode="scan"><span data-ic="scan"></span>Scan</button>
+        <button data-mode="check"><span data-ic="search"></span>Check</button>
+        <button data-mode="hunt" class="need-2"><span data-ic="cards"></span>Grade hunt</button>
+      </div>
+
+      <div id="howWrap"><div class="howgrid" id="howChips"></div></div>
+
+      <div class="tiles" id="tiles"></div>
+      <div class="extra-row" id="extras"></div>
+      <div class="camrow" id="camRow"></div>
+
+      <details class="more" id="pMore"><summary>Add details <span id="pSum">optional</span></summary>
+        <div class="field"><label id="costLbl">Paid $</label><input class="in num" id="cost" inputmode="decimal"></div>
+        <div class="sec-t">Type</div>
+        <div class="chips" id="catChips"></div>
+        <div class="sec-t">From</div>
+        <div class="chips" id="srcChips"></div>
+        <div class="field"><label>Note</label><input class="in" id="hint" maxlength="300"></div>
+        <div class="grid2" id="pkgMore">
+          <div class="field"><label>Qty</label><input class="in num" id="pQty" inputmode="numeric" value="1"></div>
+          <div class="field"><label>Where it goes</label><input class="in" id="pLoc" list="pLocs" placeholder="binder / box"><datalist id="pLocs"><option>Wanted binder</option><option>Wheel box</option><option>Hold box</option><option>Box A</option></datalist></div>
+          <div class="field"><label>Condition</label><input class="in" id="pCond" placeholder="NM, sealed"></div>
+          <div class="field"><label>Order #</label><input class="in" id="pOrd"></div>
+        </div></details>
+      <button class="btn" id="send" disabled><span data-ic="spark"></span>Send to Vault Reader</button>
+      <div class="note" id="snapNote"></div><button class="linkish" data-typein>No photo? Type it in</button>
+
+      <div class="obox" id="outbox" role="status" hidden></div>
+      <div id="queueWrap" class="hide"><div class="sec-t">Reading now</div><div class="queue" id="queue"></div></div>
+    </section>
+
+    <!-- ======================= SWIPE ======================= -->
+    <section class="screen" id="s-swipe">
+      <button class="chip" id="swBack" style="margin-bottom:8px">‹ Vault</button>
+      <div class="deck-head"><h2>Review scans</h2><span class="count" id="deckCount"></span></div>
+      <div id="deck"></div>
+    </section>
+
+    <!-- ======================= INVENTORY ======================= -->
+    <section class="screen" id="s-inv">
+      <div id="invMain">
+      <div class="vhead" id="vHead"><button class="vback" id="invBack" aria-label="Back to everything" hidden>‹</button><div class="vsum"><div class="vtot num" id="vTot"></div><h2 id="invTitle">Vault</h2></div><button class="chip" id="toolsBtn" aria-expanded="false" aria-controls="invTools"><span data-ic="grid"></span>Tools</button></div>
+      <div id="invTools"><div class="stats" id="invStats"></div><div class="hub" id="invHub"></div></div>
+      <button class="revbar" id="revBar" hidden></button>
+      <button class="revbar" id="saleBar" hidden></button>
+      <div id="trackCard"></div>
+      <div id="invBrowse">
+      <div class="srow"><div class="search"><span data-ic="search"></span><input class="in" id="invQ" type="search" placeholder="Search your vault" aria-label="Search your vault" autocomplete="off"></div><button class="askbtn" id="askLine"><span data-ic="spark"></span>Ask</button></div>
+      <div class="catrow"><div class="chips" id="invStatus"></div><button class="icbtn" id="invView"></button><button class="icbtn" id="invFilt"><span data-ic="filter"></span><span> Filter</span></button></div>
+      <div id="invMore" hidden>
+        <label class="sortrow">Sort <select id="invSort" class="sortsel" aria-label="Sort"><option value="new">Newest</option><option value="val">Value ↓</option><option value="low">Value ↑</option><option value="gain">Biggest gain</option><option value="loss">Biggest loss</option><option value="name">Name A–Z</option></select></label>
+        <div class="chips" id="invCats" style="margin-top:8px"></div>
+        <div class="chips seller-only" id="invPlan" style="margin-top:8px"></div>
+      </div>
+      <div class="list" id="invList"></div>
+      </div>
+      </div>
+      <div id="wheelBox" hidden></div>
+    </section>
+
+    <!-- ======================= EXPLORE ======================= -->
+    <section class="screen" id="s-explore">
+      <h2>Market</h2>
+      <div id="exploreBox"></div>
+    </section>
+
+    <!-- ======================= SHOWS ======================= -->
+    <section class="screen" id="s-shows">
+      <h2>Shows</h2>
+      <div id="showsBox"></div>
+    </section>
+
+    <!-- ======================= MORE ======================= -->
+    <section class="screen" id="s-shop">
+      <h2>Shop</h2>
+      <div id="shopTab"></div>
+    </section>
+
+    <section class="screen" id="s-more">
+      <h2 id="moreTitle">Settings</h2>
+      <div class="sidesw" id="sideSw" role="group" aria-label="App side"><button data-m="collector">Collector</button><button data-m="reseller">Seller</button></div>
+      <div id="moreBox"></div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button data-t="inv" class="on"><span data-ic="grid"></span><span id="invTab">Vault</span><span class="badge" id="bSwipe" data-n="0"></span></button>
+    <button data-t="snap" class="snapbtn"><span class="ring"><span data-ic="camera"></span></span>Snap</button>
+    <button data-t="shows" class="seller-only need-5"><span data-ic="live"></span>Shows</button>
+    <button data-t="shop" class="collector-only"><span data-ic="store"></span>Shop</button>
+    <button data-t="explore"><span data-ic="tag"></span>Market<span class="badge" id="bMkt" data-n="0"></span></button>
+    <button data-t="more"><span data-ic="user"></span>Me</button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Details" tabindex="-1"><div class="shtop"><div class="grab"></div><button id="sheetX" aria-label="Close">✕</button></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="scanRoot"></div>
+
+<script src="config.js"></script>
+<script>
+// Phones opening the dev server over plain http (Tailscale IP) aren't a secure context,
+// so Safari leaves crypto.randomUUID undefined. Fill it in so the app doesn't crash blank.
+if (window.crypto && !crypto.randomUUID) crypto.randomUUID = () =>
+  "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c =>
+    (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+// Never fail as a silent white page: show the error on screen.
+window.addEventListener("error", (e) => {   // plain words once, details in the console
+  if (!e.message || document.getElementById("oops")) return; const d = document.createElement("div"); d.id = "oops"; d.setAttribute("role", "alert");
+  d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:99;background:#2a1518;color:#fff;border-radius:12px;padding:12px 14px;font:15px system-ui;display:flex;justify-content:space-between;gap:12px;align-items:center";
+  d.textContent = "Something hiccuped. Your saved stuff is fine."; const b = document.createElement("button"); b.textContent = "Reload"; b.style.cssText = "background:#fff;color:#111;border:0;border-radius:8px;padding:10px 14px;font:600 14px system-ui"; b.onclick = () => location.reload(); d.append(b); document.body.append(d); setTimeout(() => d.remove(), 12000);
+});
+</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Vault Decks stream overlay</title>
+<!-- One link for the whole stream. OBS (or any stream app): add a Browser source with this link, sized to your canvas (1080x1920 tall, 1920x1080 wide).
+     Everything on it is switched, moved and sized from the app: Shows > Stream overlay. It keeps its last settings, so OBS can restart.
+     Link options, only if you want a source that ignores the app: &pos=tl|tr|bl|br  &size=1.2  &hide=20 (seconds, 0 = stay)  &only=card|board|pulls -->
+<style>
+:root{--gold:#e2b84d;--ink:#fff;--dim:#c9c6bd;--ok:#4be38b;--bg:#0c0c0ff2;--line:#ffffff24}
+html,body{margin:0;background:transparent;overflow:hidden;font-family:"Segoe UI",-apple-system,Inter,Arial,sans-serif;color:var(--ink)}
+[hidden]{display:none!important}
+#d{position:fixed;box-sizing:border-box;width:calc(var(--w)*var(--k));font-size:calc(var(--f)*var(--k));display:flex;flex-direction:column;gap:.5em}
+#d.tl,#d.tr{top:var(--t)}#d.bl,#d.br{bottom:var(--b);flex-direction:column-reverse}#d.tl,#d.bl{left:var(--m)}#d.tr,#d.br{right:var(--m)}
+.box{background:var(--bg);border-radius:.55em}
+#bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.1em .7em;padding:.42em .7em;font-weight:700;line-height:1.2}
+#bar .bn{flex:1 0 100%;min-width:0;overflow:hidden;padding-bottom:.06em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#bar .br{flex:1 0 100%;min-width:0;color:var(--gold);font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bar .tm,#bar .sp{flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}#bar .tm b{color:var(--gold);font-size:1.25em}#bar .sp b{font-size:1.25em}
+#c{padding:.7em;box-shadow:inset 0 0 0 .09em var(--gold);animation:in .28s cubic-bezier(.2,.8,.3,1)}
+#c{position:relative}.sd{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#0c0c0fe6;border-radius:inherit;color:#fff;font-weight:900;font-size:2.6em;line-height:1;letter-spacing:.04em;text-shadow:0 .05em .2em #000}.sd[hidden]{display:none}.sd small{display:block;font-size:.5em;letter-spacing:0;margin-top:.3em;color:var(--gold);overflow-wrap:anywhere}
+#c.out{opacity:0;transition:opacity .25s}
+@keyframes in{from{opacity:0;transform:translateY(.5em)}}
+.main{display:flex;gap:.7em;align-items:center}
+.pic{height:7.6em;max-width:5.8em;border-radius:.3em;object-fit:contain;flex:none}
+.txt{min-width:0;flex:1}
+.gr{color:var(--gold);font-weight:800;display:flex;flex-wrap:wrap;column-gap:.6em}.gr[hidden]{display:none}.gr .ok{color:var(--ok);font-weight:700;white-space:nowrap}
+.nm{font-size:1.3em;font-weight:800;line-height:1.14;margin-top:.08em;padding-bottom:.13em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.st{color:var(--dim);font-size:1em;line-height:1.3;margin-top:.12em;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.pr{color:var(--ok);font-size:2.35em;font-weight:800;line-height:1.08;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.pr small{font-size:.43em;font-weight:600;color:var(--dim);letter-spacing:0;margin-left:.5em}
+.lad{display:flex;margin-top:.5em;padding-top:.45em;border-top:1px solid var(--line)}
+.nx{margin-top:.5em;padding-top:.45em;border-top:.06em solid var(--line);font-size:1em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nx b{color:var(--gold);margin-right:.5em}.tag .nx{display:none}.lad span{flex:1;text-align:center;font-size:1em;color:var(--dim)}.lad b{display:block;font-size:1.2em;color:var(--ink);font-variant-numeric:tabular-nums}.lad .now,.lad .now b{color:var(--gold)}
+#c.tag{padding:.4em .7em;align-self:flex-start;max-width:100%;box-sizing:border-box}.tr #c.tag,.br #c.tag{align-self:flex-end}
+.tag .pic,.tag .set,.tag .foot,.tag .lad{display:none!important}.tag .txt{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.9em;align-items:center}.tag .gr,.tag .nm{grid-column:1}.tag .nm{font-size:1.15em;-webkit-line-clamp:1}
+.tag .pr{grid-area:1/2/span 2;font-size:1.8em;text-align:right}.tag .pr small{display:block;margin:0;font-size:.5em;line-height:1}
+#l{position:fixed;inset:0;pointer-events:none;font-size:calc(34px*var(--k));font-weight:800}#l i{position:absolute;left:0;right:0;border-top:2px dashed #fff;font-style:normal;filter:drop-shadow(0 0 2px #000)}#l i::after{content:attr(data-n);position:absolute;right:.4em;top:0;background:#000;padding:0 .35em;border-radius:0 0 .2em .2em}
+#g{padding:.55em .6em .6em}
+.hd{display:flex;justify-content:space-between;gap:.6em;font-weight:800;margin-bottom:.4em}.hd span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hd .left{color:var(--gold);white-space:nowrap}
+.row{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:.4em}
+.t{position:relative;min-width:0}.t img,.t .ph{display:block;width:100%;aspect-ratio:5/7;object-fit:contain;border-radius:.25em;background:#1b1b20}.t .ph{display:grid;place-items:center;font-size:.9em;line-height:1.15;overflow-wrap:anywhere;hyphens:auto;text-align:center;font-weight:700;padding:.2em;box-sizing:border-box;overflow:hidden}
+.t p{margin:.2em 0 0;font-size:1em;font-weight:700;line-height:1.15;padding-bottom:.12em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.t.hit img,.t.hit .ph{filter:grayscale(1) brightness(.4)}.t.hit::after{content:"HIT";position:absolute;left:50%;top:36%;transform:translate(-50%,-50%) rotate(-10deg);background:#e5484d;padding:.02em .4em;border-radius:.2em;font-weight:900}
+#p{padding:.45em .6em}
+#k{box-sizing:border-box;padding:.55em .6em .6em;animation:in .28s}body.pk #c,body.pk #g,body.pk #p{display:none!important}
+#k .nn{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:.12em;font-size:var(--z);font-variant-numeric:tabular-nums}#k .nn b{text-align:center;line-height:1.32;letter-spacing:-.02em;border-radius:.2em;background:#ffffff1c;font-weight:800}#k .nn b.x{background:none;color:#ffffff40;text-decoration:line-through}#k .nn b.me{background:var(--gold);color:#111;text-decoration:none;animation:me .5s 3}@keyframes me{50%{transform:scale(1.5)}}
+#k .mo{color:var(--dim);margin-top:.3em;font-weight:700}
+.pl{display:flex;gap:.6em;align-items:baseline;padding:.16em 0;line-height:1.25}.pl b{flex:none;min-width:2.6em;color:var(--dim);font-variant-numeric:tabular-nums}.pl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}.pl i{font-style:normal;color:var(--dim);max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl.hit b,.pl.hit span{color:var(--gold)}.pl.new{animation:in .4s}
+#x{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+#x div{max-width:86vw;text-align:center;background:#e5484d;color:#fff;font-weight:900;font-size:calc(92px*var(--k));line-height:1.05;padding:.25em .6em;border-radius:.2em;animation:hit 2.6s both}#x small{display:block;font-size:.42em;font-weight:800;margin-top:.25em}
+#x{overflow:hidden}#x div.wp{background:none;padding:0;max-width:92vw}#x .wp img{display:block;margin:0 auto -.35em;height:min(5.2em,44vh);max-width:80vw;object-fit:contain;border-radius:.12em;filter:drop-shadow(0 0 .22em var(--gold))}#x .wp span{position:relative;display:inline-block;background:#e5484d;padding:.2em .6em;border-radius:.2em}
+#x i{position:absolute;left:50%;top:45%;width:calc(16px*var(--k));height:calc(26px*var(--k));border-radius:2px;animation:pop 2.2s cubic-bezier(.15,.7,.4,1) both}@keyframes pop{0%{transform:none;opacity:1}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+#bar .pg{flex:1 0 100%;height:.28em;margin:.2em 0 .1em;border-radius:1em;background:#ffffff26;overflow:hidden}#bar .pg i{display:block;height:100%;border-radius:1em;background:var(--gold);transition:width .6s}
+@keyframes hit{0%{opacity:0;transform:scale(.7)}10%{opacity:1;transform:scale(1.06)}16%{transform:none}86%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}#x div{animation-duration:2.6s!important}}
+</style></head><body>
+<div id="d" class="tl"><div id="bar" class="box" hidden><span class="br" hidden></span><span class="bn"></span><span class="tm" hidden></span><span class="sp" hidden></span><span class="pg" hidden><i></i></span></div>
+<div id="c" class="box" hidden><div class="main"><img class="pic" alt="" hidden><div class="txt"><div class="gr"></div><div class="nm"></div><div class="st set"></div><div class="pr"></div><div class="st foot"></div></div></div><div class="lad"></div><div class="nx" hidden></div><div class="sd" hidden></div></div>
+<div id="g" class="box" hidden><div class="hd"><span class="tt"></span><span class="left"></span></div><div class="row"></div></div>
+<div id="k" class="box" hidden><div class="hd"><span class="tt"></span><span class="left"></span></div><div class="nn"></div><div class="mo" hidden></div></div>
+<div id="p" class="box" hidden></div></div><div id="x"></div><div id="l" hidden></div>
+<script src="./config.js"></script>
+<script type="module">
+import { watchOverlay, cleanSetup, noMoney, wheelNote, noWheelPrice } from "./stage.js";
+import { rtClient } from "./rt.js";
+const q=new URLSearchParams(location.search),el=(i)=>document.getElementById(i),D=el("d"),C=el("c"),$=(s)=>C.querySelector(s),key=q.get("k"),preview=q.has("preview"),only=q.get("only");
+const num=(k)=>{const v=parseFloat(q.get(k));return Number.isFinite(v)&&v>=0?v:null},make=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const money=(n)=>"$"+Number(n).toLocaleString("en-US",{minimumFractionDigits:n<100&&n%1?2:0,maximumFractionDigits:n<100?2:0});
+const brief=(n)=>n>=1e6?"$"+(n/1e6).toFixed(2).replace(/\.?0+$/,"")+"M":n>=1e4?"$"+(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":money(n);
+let S=cleanSetup({}),B={items:[]},P=[],card=null,t,out,page=0,seen="";
+const on=(k)=>only?only===k:S[k]&&!S.pause;
+function fit(){const tall=innerHeight>innerWidth,size=Math.min(2,Math.max(.5,num("size")??S.size)),s=D.style,k=(tall?innerWidth/1080:innerHeight/1080)*size;
+  const pos=/^[tb][lr]$/.test(q.get("pos")||"")?q.get("pos"):S.pos||(tall?"tl":"br");D.className=pos;
+  document.documentElement.style.setProperty("--k",k);s.setProperty("--w",Math.min(tall?760:620,(innerWidth*.95)/k)+"px");s.setProperty("--f",(tall?36:25)+"px");s.setProperty("--n",4);
+  s.setProperty("--m",Math.round((tall?.025:.022)*innerWidth)+"px");s.setProperty("--t",Math.round((S.top!=null?S.top/100:tall?.11:.04)*innerHeight)+"px");s.setProperty("--b",Math.round((S.stop!=null?1-S.stop/100:tall?.36:.04)*innerHeight)+"px")}   // tall: chat and the bid button own the bottom third
+const put=(s,x)=>{const e=$(s);e.textContent=x||"";e.hidden=!x};
+export function show(d){
+  clearTimeout(t);clearTimeout(out);
+  if(!d?.title||(!on("card"))){card=null;if(!C.hidden){C.classList.add("out");out=setTimeout(()=>{C.hidden=true;board()},260)}return}
+  // Sold: stamp the card that's up instead of playing it in again, then take it down (the next one usually replaces it first).
+  const sd=$(".sd"),stamp=()=>{sd.hidden=!d.sold;if(!d.sold)return;sd.replaceChildren("SOLD");if(d.sold!==true)sd.append(make("small","",d.sold));t=setTimeout(()=>show(null),5000)};
+  if(d.sold&&card&&card.title===d.title&&!C.hidden){card={...card,sold:d.sold};C.classList.remove("out");stamp();return}
+  card=d;if(!S.price||S.wheel||S.spots)d=noWheelPrice(d,true);
+  const g=[d.grader,d.grade].filter(Boolean).join(" ");put(".gr",g);if(g&&d.verified)$(".gr").append(make("span","ok","✓ cert checked"));
+  put(".nm",d.title);put(".set",[d.set||d.sub,d.number&&(String(d.number).includes("/")?d.number:"#"+d.number),d.variant].filter(Boolean).join(" · "));
+  put(".pr",d.price>0?money(d.price):"");if(d.price>0)$(".pr").append(make("small","","estimated"));
+  put(".foot",[d.pop?.total!=null&&`Pop ${Number(d.pop.total).toLocaleString("en-US")}`,d.pop?.higher!=null&&(+d.pop.higher?`${Number(d.pop.higher).toLocaleString("en-US")} higher`:"none higher")].filter(Boolean).join(" · "));
+  const nx=$(".nx");nx.hidden=!d.next;nx.replaceChildren(make("b","","Up next"),d.next||"");
+  const L=(d.ladder||[]).filter((x)=>x?.price>0),box=$(".lad");box.hidden=L.length<2;box.replaceChildren(...L.map((x)=>{const s=make("span",x.now?"now":"",x.label);s.append(make("b","",brief(x.price)));return s}));
+  const p=$(".pic");p.hidden=true;p.onload=()=>p.hidden=false;if(/^(https:|data:image\/)/.test(d.img||""))p.src=d.img;else p.removeAttribute("src");
+  C.hidden=true;void C.offsetWidth;C.className="box"+(S.style==="tag"?" tag":"");C.hidden=false;board();stamp();const hide=num("hide")??S.hide;if(hide>0&&!d.hold&&!d.sold)t=setTimeout(()=>show(null),hide*1000);
+}
+// Chase cards: the ones still up come first, four at a time, turning every 8 seconds. Steps aside while a card is on screen on tall streams.
+function board(){
+  const G=el("g"),all=B.items||[],up=all.filter((x)=>!x.hit),L=[...up,...all.filter((x)=>x.hit)],pages=Math.max(1,Math.ceil((up.length||L.length)/4));
+  G.hidden=!on("board")||!all.length||!C.hidden;if(G.hidden)return;page%=pages;
+  G.querySelector(".tt").textContent=noMoney(B.title)||"Chase cards";G.querySelector(".left").textContent=`${up.length} of ${all.length} left`;
+  G.querySelector(".row").replaceChildren(...L.slice(page*4,page*4+4).map((x)=>{const c=make("div","t"+(x.hit?" hit":""));if(x.img){const i=make("img");i.alt="";i.onerror=()=>i.replaceWith(make("div","ph",noMoney(x.title)));i.src=x.img;c.append(i)}else c.append(make("div","ph",noMoney(x.title)));if(x.img)c.append(make("p","",noMoney(x.title)));return c}));
+}
+setInterval(()=>{page++;if(!el("g").hidden)board()},8000);
+function pulls(fresh){const E=el("p"),L=P.slice(-(innerHeight>innerWidth?4:6)).reverse();E.hidden=!on("pulls")||!L.length;
+  E.replaceChildren(...L.map((x,i)=>{const r=make("div","pl"+(x.hit?" hit":"")+(fresh&&!i?" new":""));r.append(make("b","",x.spot!=null?"#"+x.spot:"–"),make("span","",noMoney(x.card)||"Base pull"));if(x.by)r.append(make("i","",x.by));return r}))}
+function boom(x){el("x").replaceChildren();if(!x||preview&&!x||S.pause||(only&&only!=="board"))return;const b=make("div"),h=make("span","","HIT!");h.append(make("small","",[noMoney(x.title),x.hit_by].filter(Boolean).join(" · ")));
+  if(/^(https:|data:image\/)/.test(x.img||"")){const i=make("img");i.alt="";i.onload=()=>b.classList.add("wp");i.onerror=()=>i.remove();i.src=x.img;b.append(i)}b.append(h);
+  if(!matchMedia("(prefers-reduced-motion:reduce)").matches)for(let n=0;n<44;n++){const c=make("i"),a=Math.random()*6.283,d=.25+Math.random()*.45;c.style.cssText=`background:${["var(--gold)","#fff","#e5484d","#4be38b"][n%4]};--x:${Math.cos(a)*d*innerWidth}px;--y:${Math.sin(a)*d*innerHeight*.7+innerHeight*.18}px;--r:${Math.random()*1440-720}deg`;el("x").append(c);setTimeout(()=>c.remove(),2400)}
+  el("x").append(b);if(S.sound)chime();setTimeout(()=>b.remove(),2700)}
+// Winner picks a number: every number in the stack, the gone ones crossed off. It takes the place of the other panels while it's up.
+let N={},nt;function nums(){const K=el("k"),up=N.n>0&&!S.pause&&(!only||only==="board");K.hidden=!up;document.body.classList.toggle("pk",up);if(!up)return;
+  const gone=new Set(N.took||[]),open=N.n-gone.size,MAXN=320,big=N.n>MAXN,L=[];for(let i=1;i<=N.n&&L.length<MAXN;i++)if(!big||!gone.has(i)||i===N.last)L.push(i);
+  const tall=innerHeight>innerWidth,cols=N.n>150?(tall?16:20):N.n>60?12:10,k=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k"))||1,m=(tall?.05:.044)*innerWidth;
+  // Big stacks get the whole width while the winner decides, so the numbers can be read on a phone.
+  const w=Math.min(innerWidth-m,N.n>60?(tall?1e4:980*k):1e4),fs=Math.min((w-44*k)/cols*.5,(tall?46:30)*k);K.style.width=N.n>60?w+"px":"";K.style.alignSelf=/r$/.test(D.className)?"flex-end":"flex-start";if(N.n<=60)K.style.alignSelf="";
+  K.style.setProperty("--c",cols);K.style.setProperty("--z",N.n>60?fs+"px":"1.15em");
+  K.querySelector(".tt").textContent=N.last?`#${N.last}${N.by?" goes to "+N.by:" is taken"}`:"Pick a number: "+noMoney(N.name);K.querySelector(".left").textContent=open+" left";
+  K.querySelector(".nn").replaceChildren(...L.map((i)=>make("b",i===N.last?"me":gone.has(i)?"x":"",i)));const more=big?open-L.filter((i)=>!gone.has(i)).length:0,mo=K.querySelector(".mo");mo.hidden=!more;mo.textContent=`and ${more} more, up to ${N.n}`}
+// A short, made-here chime (no sound file, nothing to license). OBS plays it as part of the browser source.
+let au;function chime(){try{au||=new AudioContext();au.resume();[523,659,784,1047].forEach((f,i)=>{const o=au.createOscillator(),g=au.createGain(),t0=au.currentTime+i*.09;o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.22,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+(i===3?.9:.3));o.connect(g).connect(au.destination);o.start(t0);o.stop(t0+1)})}catch{/* no sound here */}}
+function bar(){const b=el("bar"),wheel=S.wheel||S.board||S.pulls||S.spots,bn=wheel?wheelNote(S.banner):S.banner,lb=wheel?wheelNote(S.label):S.label,left=S.ends?Math.max(0,Math.round((S.ends-Date.now())/1000)):0,T=b.querySelector(".tm"),O=b.querySelector(".sp");
+  const sig=[bn,left,S.pause,JSON.stringify(S.spots),S.label,S.brand].join("|");if(sig===seen)return;seen=sig;
+  const br=b.querySelector(".br");br.textContent=S.brand;br.hidden=!S.brand;b.querySelector(".bn").textContent=bn;b.querySelector(".bn").hidden=!bn;T.hidden=!left;O.hidden=!S.spots;
+  if(left){const h=Math.floor(left/3600),m=Math.floor(left/60)%60,s=String(left%60).padStart(2,"0");T.replaceChildren(lb?lb+" ":"",make("b","",h?`${h}:${String(m).padStart(2,"0")}:${s}`:`${m}:${s}`))}
+  if(S.spots)O.replaceChildren(make("b","",S.spots.left)," of "+S.spots.total+" spots left");
+  const G=b.querySelector(".pg");G.hidden=!(S.spots?.total>0);if(!G.hidden)G.firstChild.style.width=Math.max(0,Math.min(100,100*S.spots.left/S.spots.total))+"%";
+  b.hidden=!!only||S.pause||!(S.brand||bn||left||S.spots)}
+setInterval(bar,250);
+const keep="vd_ov_"+key,save=()=>{try{localStorage.setItem(keep,JSON.stringify({S,B,P}))}catch{/* full: the app sends it again */}};
+// Numbered lines for checking on your own phone what the chat and buttons cover. Goes away by itself.
+let gt;for(let n=5;n<100;n+=5){const i=make("i");i.style.top=n+"%";i.dataset.n=n;el("l").append(i)}
+const all=(same)=>{document.documentElement.style.setProperty("--gold",S.color||"#e2b84d");fit();bar();board();pulls();nums();if(card&&same!==true)show(card)};
+// What changes how a card looks or how long it stays. Anything else (spots, message, countdown) leaves the card on screen alone.
+const looks=()=>JSON.stringify([S.card,S.price&&!S.wheel&&!S.spots,S.pause,S.style,S.hide]);
+export const take={card:show,picks(x){if(!(x?.n>0)&&nt)return;clearTimeout(nt);nt=0;N=x||{};nums();if(N.last)nt=setTimeout(()=>{nt=0;N={};nums()},6000)},setup(x){const {left,...r}=x||{},was=looks();S=cleanSetup(r);S.ends=left>0?Date.now()+left*1000:0;clearTimeout(gt);el("l").hidden=!x?.guide;S.guide=0;if(x?.guide)gt=setTimeout(()=>{el("l").hidden=true},300000);if(!on("card")&&card)show(null);all(was===looks());save()},board(x){const {just_img,...b}=x||{};B={items:[],...b};board();if(x?.just_hit){const h=B.items.find((i)=>i.id===x.just_hit);boom(h&&{...h,img:just_img||h.img})}save()},pulls(x){const id=(p)=>JSON.stringify(p||0),was=id(P.at(-1)),n=P.length;P=x?.list||[];pulls(P.length>=n&&id(P.at(-1))!==was);save()}};
+try{const o=JSON.parse(localStorage.getItem(keep));if(key&&o){S={...cleanSetup(o.S),ends:o.S?.ends||0};B=o.B||B;P=o.P||P}}catch{/* first time */}
+all();addEventListener("resize",()=>all());window.vdShow=show;window.vdTake=take;
+if(preview)addEventListener("message",(e)=>{if(e.origin===location.origin&&take[e.data?.event])take[e.data.event](e.data.payload)});
+else if(key&&window.VI_CONFIG?.SUPABASE_URL)watchOverlay(rtClient(VI_CONFIG.SUPABASE_URL,VI_CONFIG.SUPABASE_ANON_KEY),key,take);
+</script></body></html>

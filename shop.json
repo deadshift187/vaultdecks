@@ -1,0 +1,110 @@
+{
+  "_readme": "Vault Decks Shop catalog. Keep names and prices the same as vaultdeckstcg.com. checkout = the page where people pay (our site, or a Stripe Payment Link); leave it empty for Coming soon. Photos live in web/shop/. Physical goods only: Apple allows a normal card / Apple Pay checkout for these, with no Apple fee (App Review 3.1.3(e) / 3.1.5).",
+  "currency": "USD",
+  "categories": [
+    {
+      "id": "now",
+      "name": "Order now"
+    },
+    {
+      "id": "soon",
+      "name": "Coming soon"
+    },
+    {
+      "id": "custom",
+      "name": "Custom"
+    }
+  ],
+  "products": [
+    {
+      "id": "card-book",
+      "cat": "now",
+      "name": "Card Book",
+      "price": 299,
+      "tag": "45 cards",
+      "blurb": "3D-printed locking binder for raw cards in toploaders. 5 pages, 9 cards each.",
+      "photo": "shop/card-book.jpg",
+      "checkout": "https://vaultdeckstcg.com/preorder.html"
+    },
+    {
+      "id": "slab-book",
+      "cat": "now",
+      "name": "Slab Book",
+      "price": 319,
+      "tag": "20 slabs",
+      "blurb": "The same locking binder for graded slabs. 5 pages, 4 slabs each. PSA, CGC or Beckett.",
+      "photo": "shop/slab-book.jpg",
+      "checkout": "https://vaultdeckstcg.com/preorder.html"
+    },
+    {
+      "id": "custom-book",
+      "cat": "now",
+      "name": "Fully Custom Book",
+      "price": 599,
+      "tag": "your design",
+      "blurb": "Your art, your colors, every part. We design it with you and you OK it before we print.",
+      "photo": "shop/custom-book.jpg",
+      "checkout": "https://vaultdeckstcg.com/preorder.html"
+    },
+    {
+      "id": "combo-book",
+      "cat": "soon",
+      "name": "Combo Book",
+      "price": null,
+      "tag": "slabs + cards",
+      "blurb": "One binder with slab pages and card pages.",
+      "photo": "shop/combo-book.jpg",
+      "checkout": ""
+    },
+    {
+      "id": "slab-rails",
+      "cat": "now",
+      "name": "Slab Display Rails",
+      "price": null,
+      "tag": "locks into place",
+      "blurb": "Shows off your slabs at an angle in your display case. Each rail slides onto the floor frame and locks into place with magnets, so your rows stay lined up. For PSA, CGC and Beckett. Made to fit your case.",
+      "photo": "shop/slab-rails.jpg",
+      "checkout": "https://vaultdeckstcg.com/slabs.html#order"
+    },
+    {
+      "id": "led-wall",
+      "cat": "soon",
+      "name": "LED Wall Display",
+      "price": null,
+      "tag": "2 to 12 cards",
+      "blurb": "A lit wall for your best cards. Start with one row and add more.",
+      "photo": "shop/led-wall.jpg",
+      "checkout": ""
+    },
+    {
+      "id": "mini",
+      "cat": "soon",
+      "name": "Mini Vault Deck",
+      "price": null,
+      "tag": "pocket size",
+      "blurb": "A pocket-size binder that stands up with your best card on the front.",
+      "photo": "shop/mini.jpg",
+      "checkout": ""
+    },
+    {
+      "id": "booster-binder",
+      "cat": "soon",
+      "name": "Booster Box Binder",
+      "price": null,
+      "tag": "sealed boxes",
+      "blurb": "A binder that locks sealed booster boxes in their own cells.",
+      "photo": "shop/booster-binder.jpg",
+      "checkout": ""
+    }
+  ],
+  "custom": {
+    "title": "Want something custom?",
+    "blurb": "Your logo, name and colors. Tell us and we'll send a quote.",
+    "types": [
+      "Binder",
+      "Slab display",
+      "Wall display",
+      "Something else"
+    ]
+  }
+}
